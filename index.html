@@ -949,6 +949,16 @@ footer p {
         max-height: 45px;
     }
 }
+    
+        .celebration-banner h2 { font-size: clamp(28px, 5vw, 55px); }
+        .celebration-banner .celebration-city { color: var(--gold); font-size: 15px; letter-spacing: 2px; text-transform: uppercase; }
+        .celebration-banner .celebration-wish { font-size: clamp(14px, 2vw, 17px); line-height: 1.8; margin-top: 20px; }
+        .celebration-banner .celebration-signature { font-size: 12px; color: var(--muted); margin-top: 25px; }
+        .celebration-banner { max-height: 90vh; padding: clamp(18px, 4vw, 40px) 25px; }
+        @media (max-width: 480px) { .controls { gap: 3px; } .brand-name { font-size: 14px; } }
+		#testButton[hidden] {
+    display: none !important;
+}
     </style>
 </head>
 
@@ -957,8 +967,10 @@ footer p {
     <canvas id="celebrationCanvas" aria-hidden="true"></canvas>
 
     <div class="celebration-banner" id="celebrationBanner" role="status">
-        <h2>Happy New Year!</h2>
-        <p id="celebrationCity"></p>
+        <h2>Happy New Year 2027!</h2>
+        <p id="celebrationCity" class="celebration-city"></p>
+        <p class="celebration-wish">May the year ahead be filled with abundant blessings, meaningful moments, new opportunities, and endless possibilities. Here's to a year of growth, happiness, and beautiful beginnings!</p>
+        <p class="celebration-signature">Warm wishes from Sibol Digital Marketing Co.</p>
     </div>
 
     <div class="toast" id="toast" role="status">
@@ -970,6 +982,13 @@ footer p {
         <!-- PAGE CONTROLS -->
 
         <div class="controls">
+            <button class="control-button"
+        id="testButton"
+        title="Test celebration"
+        aria-label="Test celebration"
+        hidden>
+                <svg viewBox="0 0 24 24"><path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3M19 5l-3 3M8 16l-3 3"/><circle cx="12" cy="12" r="2"/></svg>
+            </button>
 
             <button class="control-button"
                     id="shareButton"
@@ -1391,8 +1410,7 @@ footer p {
             });
         }
 
-        updateClocks();
-        setInterval(updateClocks, 250);
+
 
         /* ==========================================
            FIREWORKS AND CONFETTI
@@ -1411,7 +1429,7 @@ footer p {
             "#ffffff",
             "#83d8a3",
             "#f2b866",
-            "#6fbda1"
+            "#6fbda1", "#ffd700", "#ff5252", "#ff80ab", "#40c4ff", "#b388ff", "#ffab40"
         ];
 
         const reducedMotion = window.matchMedia(
@@ -1447,10 +1465,10 @@ footer p {
                 Math.floor(Math.random() * colors.length)
             ];
 
-            for (let i = 0; i < 75; i++) {
+            for (let i = 0; i < (window.innerWidth < 600 ? 100 : 200) && particles.length < 4500; i++) {
 
                 const angle = Math.random() * Math.PI * 2;
-                const speed = 1 + Math.random() * 6;
+                const speed = 2 + Math.random() * 10;
 
                 particles.push({
                     type: "firework",
@@ -1458,17 +1476,17 @@ footer p {
                     y,
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
-                    size: 1 + Math.random() * 2,
+                    size: 1.5 + Math.random() * 2.5,
                     color,
                     life: 1,
-                    decay: 0.008 + Math.random() * 0.012
+                    decay: 0.006 + Math.random() * 0.009
                 });
             }
         }
 
         function createConfetti() {
 
-            for (let i = 0; i < 100; i++) {
+            for (let i = 0; i < (window.innerWidth < 600 ? 180 : 350) && particles.length < 4500; i++) {
 
                 particles.push({
                     type: "confetti",
@@ -1476,7 +1494,7 @@ footer p {
                     y: -Math.random() * 150,
                     vx: (Math.random() - 0.5) * 3,
                     vy: 1 + Math.random() * 4,
-                    size: 4 + Math.random() * 6,
+                    size: 5 + Math.random() * 8,
                     color: colors[
                         Math.floor(Math.random() * colors.length)
                     ],
@@ -1569,66 +1587,44 @@ footer p {
             }
         }
 
-        function celebrate(cityName) {
-
-            const banner =
-                document.getElementById("celebrationBanner");
-
-            document.getElementById(
-                "celebrationCity"
-            ).textContent =
-                `${cityName}, welcome to 2027!`;
-
+        let liveCelebrationUntil = 0;
+        function celebrate(cityName, preview = false) {
+            if (preview && Date.now() < liveCelebrationUntil) return;
+            if (!preview) liveCelebrationUntil = Date.now() + 30000;
+            const banner = document.getElementById("celebrationBanner");
+            document.getElementById("celebrationCity").textContent = preview
+                ? "Celebration preview" : `${cityName}, welcome to 2027!`;
             banner.classList.add("active");
-
             clearTimeout(bannerTimer);
-
-            bannerTimer = setTimeout(() => {
-                banner.classList.remove("active");
-            }, 5000);
-
-            if (reducedMotion.matches) return;
-
+            bannerTimer = setTimeout(() => banner.classList.remove("active"), 12000);
+            if (reducedMotion.matches || !ctx) return;
             clearInterval(celebrationTimer);
-
+            particles.length = 0;
+            const start = Date.now();
+            let lastConfetti = start;
+            const burst = () => {
+                const count = window.innerWidth < 600 ? 2 : 3;
+                for (let i = 0; i < count; i++) {
+                    createFirework(window.innerWidth * (0.08 + Math.random() * 0.84),
+                        window.innerHeight * (0.08 + Math.random() * 0.65));
+                }
+            };
             createConfetti();
-
-            createFirework(
-                window.innerWidth * 0.3,
-                window.innerHeight * 0.3
-            );
-
-            createFirework(
-                window.innerWidth * 0.7,
-                window.innerHeight * 0.3
-            );
-
-            const endTime = Date.now() + 15000;
-
+            burst();
             celebrationTimer = setInterval(() => {
-
-                if (Date.now() >= endTime) {
-
+                const now = Date.now();
+                if (now - start >= 30000) {
                     clearInterval(celebrationTimer);
                     celebrationTimer = null;
-
                     return;
                 }
-
-                createFirework(
-                    window.innerWidth * (
-                        0.1 + Math.random() * 0.8
-                    ),
-                    window.innerHeight * (
-                        0.1 + Math.random() * 0.5
-                    )
-                );
-
-            }, 450);
-
-            if (!animationFrame) {
-                animateParticles();
-            }
+                if (now - lastConfetti >= 1400) {
+                    createConfetti();
+                    lastConfetti = now;
+                }
+                burst();
+            }, 400);
+            if (animationFrame === null) animateParticles();
         }
 
         /* ==========================================
@@ -1734,10 +1730,80 @@ footer p {
         if (parameters.get("test") === "1") {
 
             setTimeout(() => {
-                celebrate("Sibol Labs");
+                celebrate("Sibol Labs", true);
             }, 1000);
         }
 
+        document.getElementById("testButton").addEventListener("click", () => celebrate("Sibol Labs", true));
+        updateClocks();
+        setInterval(updateClocks, 250);
+/* ==========================================
+   HIDDEN KEYBOARD SHORTCUTS
+========================================== */
+
+document.addEventListener("keydown", (event) => {
+
+    if (
+        event.repeat ||
+        event.ctrlKey ||
+        event.altKey ||
+        event.metaKey ||
+        event.target.matches("input, textarea, [contenteditable]")
+    ) return;
+
+    switch (event.key.toLowerCase()) {
+
+        case "t":
+            celebrate("Sibol Labs");
+            break;
+
+        case "1":
+            celebrate("Sydney");
+            break;
+
+        case "2":
+            celebrate("Tokyo");
+            break;
+
+        case "3":
+            celebrate("Manila");
+            break;
+
+        case "4":
+            celebrate("Bangkok");
+            break;
+
+        case "f":
+            document.getElementById("fullscreenButton").click();
+            break;
+
+        case "escape":
+
+            clearInterval(celebrationTimer);
+            celebrationTimer = null;
+
+            clearTimeout(bannerTimer);
+
+            particles.length = 0;
+
+            if (animationFrame !== null) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+
+            ctx.clearRect(
+                0, 0,
+                window.innerWidth,
+                window.innerHeight
+            );
+
+            document.getElementById(
+                "celebrationBanner"
+            ).classList.remove("active");
+
+            break;
+    }
+});
     </script>
 
 </body>
